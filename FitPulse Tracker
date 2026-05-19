@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitPulse Elite: Daily Activity & Run Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981', /* Emerald accent color */
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                            accent: '#06b6d4', /* Cyan */
+                            amber: '#f59e0b' /* Warning/Alert */
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styled scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+        /* Hide default number input spinners */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-slate-950">
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-50 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-gradient-to-tr from-brand-600 to-brand-accent p-2.5 rounded-xl shadow-lg flex items-center justify-center text-white">
+                        <i class="fa-solid fa-person-running text-xl animate-bounce"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-black text-white tracking-wider uppercase">Fit<span class="text-brand-500">Pulse</span> <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-500 ml-1">Elite</span></span>
+                        <span class="text-[10px] block text-slate-400 font-semibold -mt-1">Active Lifestyle Calculator & Log</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Tab Navigation -->
+                <nav class="hidden md:flex space-x-1 bg-slate-950 p-1 rounded-xl border border-slate-850">
+                    <button onclick="switchTab('tab-calculator')" id="btn-tab-calculator" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg bg-brand-600 text-white shadow-md transition-all">
+                        <i class="fa-solid fa-calculator mr-2"></i>Calorie Calculator
+                    </button>
+                    <button onclick="switchTab('tab-dashboard')" id="btn-tab-dashboard" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-chart-line mr-2"></i>Daily Dashboard
+                    </button>
+                    <button onclick="switchTab('tab-history')" id="btn-tab-history" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-clock-rotate-left mr-2"></i>History & Charts
+                    </button>
+                    <button onclick="switchTab('tab-plans')" id="btn-tab-plans" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-calendar-check mr-2"></i>Coach Guide
+                    </button>
+                </nav>
+
+                <div class="flex items-center space-x-2">
+                    <span class="text-[11px] bg-brand-900/40 text-brand-500 border border-brand-700/40 font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow">Active Session</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Fixed Navigation Bar (Bottom Navigation) -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 z-50 shadow-2xl flex justify-around py-2 px-1">
+        <button onclick="switchTab('tab-calculator')" id="m-btn-tab-calculator" class="mobile-tab-btn flex flex-col items-center flex-1 py-1 text-brand-500 font-medium transition-colors">
+            <i class="fa-solid fa-calculator text-lg"></i>
+            <span class="text-[10px] mt-0.5 font-bold">Calculate</span>
+        </button>
+        <button onclick="switchTab('tab-dashboard')" id="m-btn-tab-dashboard" class="mobile-tab-btn flex flex-col items-center flex-1 py-1 text-slate-500 hover:text-brand-500 transition-colors">
+            <i class="fa-solid fa-chart-line text-lg"></i>
+            <span class="text-[10px] mt-0.5 font-bold">Goals</span>
+        </button>
+        <button onclick="switchTab('tab-history')" id="m-btn-tab-history" class="mobile-tab-btn flex flex-col items-center flex-1 py-1 text-slate-500 hover:text-brand-500 transition-colors">
+            <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+            <span class="text-[10px] mt-0.5 font-bold">History</span>
+        </button>
+        <button onclick="switchTab('tab-plans')" id="m-btn-tab-plans" class="mobile-tab-btn flex flex-col items-center flex-1 py-1 text-slate-500 hover:text-brand-500 transition-colors">
+            <i class="fa-solid fa-calendar-check text-lg"></i>
+            <span class="text-[10px] mt-0.5 font-bold">Guides</span>
+        </button>
+    </div>
+
+    <!-- Notification Toasts Container -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none max-w-sm w-full px-4"></div>
+
+    <!-- Main Dynamic Frame -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 mb-20 md:mb-8">
+
+        <!-- TAB 1: CALORIE & ACTIVITY CALCULATOR -->
+        <section id="tab-calculator" class="tab-content block space-y-6">
+            <!-- Header Card Banner -->
+            <div class="relative bg-gradient-to-r from-slate-900 via-brand-900/20 to-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-xl overflow-hidden">
+                <div class="absolute right-0 bottom-0 opacity-10 transform translate-x-8 translate-y-8">
+                    <i class="fa-solid fa-gauge-high text-[180px] text-brand-500"></i>
+                </div>
+                <div class="relative z-10 max-w-2xl">
+                    <span class="bg-brand-500/10 text-brand-500 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-brand-500/20">
+                        <i class="fa-solid fa-bolt mr-1"></i> MET Fitness Engine v3.0
+                    </span>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold mt-3 tracking-tight text-white">Daily Activities & Run Calculator</h1>
+                    <p class="text-slate-400 text-sm sm:text-base mt-2 leading-relaxed">Calculate high-fidelity calorie burn, pace metrics, and predicted strides utilizing science-based Metabolic Equivalent values (METs).</p>
+                </div>
+            </div>
+
+            <!-- Two Column Interactive Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Parameters Controls Form -->
+                <div class="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-6 space-y-5">
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                        <h2 class="text-lg font-bold text-white flex items-center">
+                            <i class="fa-solid fa-sliders text-brand-500 mr-2.5"></i>Profile & Parameters
+                        </h2>
+                        <!-- Measurement Standard Selector -->
+                        <div class="flex bg-slate-950 rounded-lg p-1 text-xs font-semibold border border-slate-850">
+                            <button id="system-metric" onclick="setSystem('metric')" class="px-3 py-1.5 rounded-md bg-brand-600 text-white shadow-sm transition-all">Metric</button>
+                            <button id="system-imperial" onclick="setSystem('imperial')" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-slate-200 transition-all">Imperial</button>
+                        </div>
+                    </div>
+
+                    <!-- Input Parameters Form -->
+                    <div class="space-y-4">
+                        <!-- Weight Variable -->
+                        <div>
+                            <!-- Metric Weight Input -->
+                            <div id="weight-metric-container" class="space-y-1.5">
+                                <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+                                    <label for="input-weight-kg">Your Weight (kg)</label>
+                                    <span id="val-weight-kg" class="text-brand-500 font-extrabold">70 kg</span>
+                                </div>
+                                <input type="range" id="input-weight-kg" min="30" max="180" value="70" oninput="calculateRealtimeMetrics()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500">
+                            </div>
+
+                            <!-- Imperial Weight Input -->
+                            <div id="weight-imperial-container" class="hidden space-y-1.5">
+                                <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+                                    <label for="input-weight-lbs">Your Weight (lbs)</label>
+                                    <span id="val-weight-lbs" class="text-brand-500 font-extrabold">154 lbs</span>
+                                </div>
+                                <input type="range" id="input-weight-lbs" min="65" max="400" value="154" oninput="calculateRealtimeMetrics()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500">
+                            </div>
+                        </div>
+
+                        <!-- User Height Input (Required for precise stride estimations) -->
+                        <div>
+                            <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <label for="input-height">Your Height (<span id="unit-height-text">cm</span>)</label>
+                                <span class="text-slate-500 text-[10px]">Used to scale stride length</span>
+                            </div>
+                            <div class="relative rounded-xl shadow-sm">
+                                <input type="number" id="input-height" min="100" max="250" value="175" oninput="calculateRealtimeMetrics()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm font-semibold text-white focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                                <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                    <span id="unit-height-addon" class="text-slate-400 text-xs font-bold uppercase">cm</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Activity Type Dropdown -->
+                        <div>
+                            <label for="input-activity-type" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Select Fitness Activity</label>
+                            <select id="input-activity-type" onchange="onActivityChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm font-semibold text-white focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none cursor-pointer">
+                                <option value="walk_casual" selected>Casual Walk (4 km/h / 2.5 METs)</option>
+                                <option value="walk_brisk">Brisk Walk (6 km/h / 4.3 METs)</option>
+                                <option value="jog_easy">Easy Jog (8 km/h / 7.5 METs)</option>
+                                <option value="run_moderate">Moderate Run (10 km/h / 9.8 METs)</option>
+                                <option value="run_vigorous">Vigorous Run (12 km/h / 11.5 METs)</option>
+                                <option value="cycling">Outdoor Cycling (Moderate / 7.5 METs)</option>
+                                <option value="swimming">Laps Swimming (Moderate / 5.8 METs)</option>
+                                <option value="hiit">HIIT / Gym Session (High / 8.0 METs)</option>
+                            </select>
+                        </div>
+
+                        <!-- Duration Slider -->
+                        <div>
+                            <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <label for="input-duration">Duration (Minutes)</label>
+                                <span id="val-duration" class="text-brand-500 font-extrabold">30 mins</span>
+                            </div>
+                            <input type="range" id="input-duration" min="5" max="180" step="5" value="30" oninput="calculateRealtimeMetrics()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500">
+                        </div>
+
+                        <!-- Distance Input Field with dynamic metric tag -->
+                        <div>
+                            <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <label for="input-distance">Workout Distance (<span class="unit-dist">km</span>)</label>
+                                <span class="text-slate-500 text-[10px]">Leave empty if not applicable</span>
+                            </div>
+                            <div class="relative rounded-xl shadow-sm">
+                                <input type="number" id="input-distance" step="0.1" min="0" value="3.5" oninput="calculateRealtimeMetrics()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm font-semibold text-white focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                                <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                    <span class="text-slate-400 text-xs font-bold uppercase unit-dist">km</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Log Buttons -->
+                    <div class="pt-4 border-t border-slate-850 flex flex-col space-y-2">
+                        <button onclick="logCurrentActivity()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg shadow-brand-600/10 transition-all flex items-center justify-center space-x-2.5">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Save to Daily Log</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Results Panel Screen (Right Side) -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-6 sm:p-8">
+                        <span class="text-slate-400 text-xs font-bold uppercase tracking-wider block mb-2">Live Calculated Metrics</span>
+                        
+                        <!-- Core Triple Metric Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <!-- Calories Card -->
+                            <div class="bg-slate-950 border border-slate-850 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
+                                <div class="absolute top-0 right-0 p-3 text-brand-500/10">
+                                    <i class="fa-solid fa-fire text-4xl"></i>
+                                </div>
+                                <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block">Energy Expended</span>
+                                <div class="mt-4">
+                                    <span id="display-calc-calories" class="text-3xl font-black text-white tracking-tight">226</span>
+                                    <span class="text-[11px] text-slate-400 block font-semibold mt-1">active kcal</span>
+                                </div>
+                            </div>
+
+                            <!-- Average Pace Card -->
+                            <div class="bg-slate-950 border border-slate-850 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
+                                <div class="absolute top-0 right-0 p-3 text-brand-accent/10">
+                                    <i class="fa-solid fa-stopwatch text-4xl"></i>
+                                </div>
+                                <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block">Average Pace</span>
+                                <div class="mt-4">
+                                    <span id="display-calc-pace" class="text-3xl font-black text-white tracking-tight">8:34</span>
+                                    <span class="text-[11px] text-slate-400 block font-semibold mt-1"><span class="unit-pace">/km</span> rate</span>
+                                </div>
+                            </div>
+
+                            <!-- Estimated Steps Card -->
+                            <div class="bg-slate-950 border border-slate-850 rounded-xl p-5 relative overflow-hidden flex flex-col justify-between">
+                                <div class="absolute top-0 right-0 p-3 text-emerald-500/10">
+                                    <i class="fa-solid fa-shoe-prints text-4xl"></i>
+                                </div>
+                                <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block">Estimated Steps</span>
+                                <div class="mt-4">
+                                    <span id="display-calc-steps" class="text-3xl font-black text-white tracking-tight">4,583</span>
+                                    <span class="text-[11px] text-slate-400 block font-semibold mt-1">steps walked</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Secondary Metrics Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+                            <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-850 flex justify-between items-center">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 font-bold uppercase block">Avg Stride Length</span>
+                                    <span id="display-calc-stride" class="text-sm font-extrabold text-white">72 cm</span>
+                                </div>
+                                <div class="text-slate-600">
+                                    <i class="fa-solid fa-ruler-horizontal text-lg"></i>
+                                </div>
+                            </div>
+                            <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-850 flex justify-between items-center">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 font-bold uppercase block">Est. Cadence Rate</span>
+                                    <span id="display-calc-cadence" class="text-sm font-extrabold text-white">150 SPM</span>
+                                </div>
+                                <div class="text-slate-600">
+                                    <i class="fa-solid fa-heart-pulse text-lg"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pace Performance Zone Scale -->
+                        <div class="mt-8 pt-6 border-t border-slate-800">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-3">Intensity Zone Rating</span>
+                            
+                            <!-- Visual zone line -->
+                            <div class="h-2 w-full rounded-full bg-slate-850 overflow-hidden flex relative">
+                                <div class="h-full bg-cyan-500" style="width: 25%"></div>
+                                <div class="h-full bg-emerald-500" style="width: 35%"></div>
+                                <div class="h-full bg-amber-500" style="width: 25%"></div>
+                                <div class="h-full bg-rose-500" style="width: 15%"></div>
+                                <!-- Sliding Pin pointer on intensity bar -->
+                                <div id="calc-intensity-pin" class="absolute h-4 w-1.5 bg-white top-1/2 -translate-y-1/2 border border-slate-900 rounded-full transition-all duration-500" style="left: 45%;"></div>
+                            </div>
+
+                            <!-- Scale labels -->
+                            <div class="grid grid-cols-4 gap-2 text-center text-[10px] font-extrabold text-slate-500 mt-2.5">
+                                <div class="text-cyan-400">Recovery<br>&lt; 4 METs</div>
+                                <div class="text-emerald-500">Aerobic Cardio<br>4 – 8 METs</div>
+                                <div class="text-amber-500">Anaerobic Tempo<br>8 – 11 METs</div>
+                                <div class="text-rose-500">Vigorous Sprint<br>&ge; 11+ METs</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Clinical Fitness Insights -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex items-start space-x-4">
+                        <div class="bg-slate-950 text-slate-400 p-2.5 rounded-xl border border-slate-800 flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-circle-info text-lg text-brand-500"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-white text-sm">Understanding Active Energy Calculations</h4>
+                            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                                FitPulse estimates active metabolic calorie burn using standard MET constants formulated by the ACSM (American College of Sports Medicine). These calculations incorporate biological metrics to estimate how hard your muscular systems work during exercise.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: DAILY DASHBOARD & GOAL TRACKER -->
+        <section id="tab-dashboard" class="tab-content hidden space-y-8">
+            <!-- Header Grid for Goals -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Goals Settings and Controls -->
+                <div class="lg:col-span-4 bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-6 space-y-5">
+                    <h3 class="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center">
+                        <i class="fa-solid fa-bullseye text-brand-500 mr-2.5"></i>Your Daily Goals
+                    </h3>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Daily Caloric Target</label>
+                            <div class="flex items-center space-x-3">
+                                <input type="number" id="goal-calories" value="500" min="100" max="5000" onchange="updateDailyDashboard()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm font-semibold text-white focus:border-brand-500 focus:outline-none">
+                                <span class="text-xs font-extrabold text-slate-400">kcal</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Daily Steps Target</label>
+                            <div class="flex items-center space-x-3">
+                                <input type="number" id="goal-steps" value="10000" min="1000" max="50000" step="500" onchange="updateDailyDashboard()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm font-semibold text-white focus:border-brand-500 focus:outline-none">
+                                <span class="text-xs font-extrabold text-slate-400">steps</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-xl p-4 border border-slate-850 text-xs text-slate-400 leading-relaxed">
+                        <span class="font-extrabold text-white block text-[13px] mb-1">💡 Coach Tip</span>
+                        Health guidelines suggest reaching 10,000 steps daily or logging 150-300 minutes of moderate cardio per week to significantly support physical stamina and heart health.
+                    </div>
+                </div>
+
+                <!-- Live Goals Visual Progress Rings -->
+                <div class="lg:col-span-8 bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-6 sm:p-8 space-y-6">
+                    <h3 class="text-base font-bold text-white flex items-center">
+                        <i class="fa-solid fa-circle-check text-brand-500 mr-2.5"></i>Daily Goals Progress (Today)
+                    </h3>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
+                        <!-- Calorie Progress Ring -->
+                        <div class="bg-slate-950/40 border border-slate-850 p-6 rounded-2xl flex flex-col items-center text-center space-y-4">
+                            <!-- SVG Calorie Ring -->
+                            <div class="relative w-36 h-36 flex items-center justify-center animate-pulse-slow">
+                                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#1e293b" stroke-width="8"></circle>
+                                    <circle id="dash-cal-circle" cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" stroke-width="8" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round" class="transition-all duration-700 ease-out"></circle>
+                                </svg>
+                                <div class="absolute text-center">
+                                    <span id="dash-cal-percent" class="text-2xl font-black text-white">0%</span>
+                                    <span class="block text-[8px] text-slate-400 uppercase tracking-widest mt-0.5">Cal Burned</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span id="dash-cal-total" class="text-lg font-extrabold text-white">0 / 500 kcal</span>
+                                <span class="block text-xs text-slate-400 mt-1">Active daily calorie burn</span>
+                            </div>
+                        </div>
+
+                        <!-- Steps Progress Ring -->
+                        <div class="bg-slate-950/40 border border-slate-850 p-6 rounded-2xl flex flex-col items-center text-center space-y-4">
+                            <!-- SVG Steps Ring -->
+                            <div class="relative w-36 h-36 flex items-center justify-center">
+                                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#1e293b" stroke-width="8"></circle>
+                                    <circle id="dash-steps-circle" cx="50" cy="50" r="40" fill="transparent" stroke="#06b6d4" stroke-width="8" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round" class="transition-all duration-700 ease-out"></circle>
+                                </svg>
+                                <div class="absolute text-center">
+                                    <span id="dash-steps-percent" class="text-2xl font-black text-white">0%</span>
+                                    <span class="block text-[8px] text-slate-400 uppercase tracking-widest mt-0.5 font-bold">Steps Goal</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span id="dash-steps-total" class="text-lg font-extrabold text-white">0 / 10,000</span>
+                                <span class="block text-xs text-slate-400 mt-1">Steps accumulated today</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Hydration tracker & Presets Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Hydration Tracking System -->
+                <div class="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-5 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center">
+                            <i class="fa-solid fa-droplet text-cyan-400 mr-2.5 animate-pulse"></i>Daily Hydration Tracker
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Monitor and log water intake to prevent metabolic dehydration.</p>
+                    </div>
+
+                    <div class="flex items-center justify-around py-4">
+                        <div class="text-center">
+                            <span id="water-intake-value" class="text-3xl font-black text-white tracking-tight">0</span>
+                            <span class="text-slate-400 text-xs font-semibold block">of 2500 ml Goal</span>
+                        </div>
+                        <div class="relative h-24 w-12 bg-slate-950 border-2 border-slate-800 rounded-b-2xl rounded-t-lg overflow-hidden flex items-end">
+                            <div id="water-cup-fill" class="w-full bg-cyan-500/80 transition-all duration-500" style="height: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="addWater(250)" class="bg-slate-950 hover:bg-slate-850 text-slate-200 border border-slate-800 py-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center">
+                            <i class="fa-solid fa-glass-water text-cyan-500 text-sm mb-1"></i> +250ml
+                        </button>
+                        <button onclick="addWater(500)" class="bg-slate-950 hover:bg-slate-850 text-slate-200 border border-slate-800 py-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center">
+                            <i class="fa-solid fa-bottle-water text-cyan-400 text-sm mb-1"></i> +500ml
+                        </button>
+                        <button onclick="resetWater()" class="bg-rose-950/20 hover:bg-rose-950/40 text-rose-400 border border-rose-900/40 py-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center">
+                            <i class="fa-solid fa-rotate-left text-sm mb-1"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Presets activity grid -->
+                <div class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-5">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center">
+                            <i class="fa-solid fa-bolt-lightning text-amber-500 mr-2.5"></i>Quick Logging Templates
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">One-tap presets to log standard athletic sessions</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Preset: Brisk Walk -->
+                        <button onclick="logQuickPreset('walk_brisk', 30, 3.0)" class="bg-slate-950 border border-slate-850 p-4 rounded-xl flex items-center space-x-3 hover:border-brand-500/40 hover:bg-slate-900 transition-all text-left group">
+                            <div class="bg-brand-900/40 text-brand-500 h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-person-walking text-lg"></i>
+                            </div>
+                            <div>
+                                <span class="text-[9px] font-extrabold text-brand-500 uppercase tracking-widest block">30-Min Walk</span>
+                                <h4 class="font-bold text-white text-xs mt-0.5">Brisk Walk Recovery</h4>
+                                <p class="text-[10px] text-slate-500 mt-0.5">3.0 km &bull; Approx. 130 kcal</p>
+                            </div>
+                        </button>
+
+                        <!-- Preset: Easy Jog -->
+                        <button onclick="logQuickPreset('jog_easy', 20, 2.5)" class="bg-slate-950 border border-slate-850 p-4 rounded-xl flex items-center space-x-3 hover:border-cyan-500/40 hover:bg-slate-900 transition-all text-left group">
+                            <div class="bg-cyan-950/40 text-cyan-400 h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-person-running text-lg"></i>
+                            </div>
+                            <div>
+                                <span class="text-[9px] font-extrabold text-cyan-400 uppercase tracking-widest block">20-Min Jog</span>
+                                <h4 class="font-bold text-white text-xs mt-0.5">Easy Aerobic Pace</h4>
+                                <p class="text-[10px] text-slate-500 mt-0.5">2.5 km &bull; Approx. 185 kcal</p>
+                            </div>
+                        </button>
+
+                        <!-- Preset: Vigorous Run -->
+                        <button onclick="logQuickPreset('run_vigorous', 40, 8.0)" class="bg-slate-950 border border-slate-850 p-4 rounded-xl flex items-center space-x-3 hover:border-rose-500/40 hover:bg-slate-900 transition-all text-left group">
+                            <div class="bg-rose-950/40 text-rose-500 h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-fire text-lg"></i>
+                            </div>
+                            <div>
+                                <span class="text-[9px] font-extrabold text-rose-500 uppercase tracking-widest block">40-Min Run</span>
+                                <h4 class="font-bold text-white text-xs mt-0.5">Speed / Tempo Session</h4>
+                                <p class="text-[10px] text-slate-500 mt-0.5">8.0 km &bull; Approx. 560 kcal</p>
+                            </div>
+                        </button>
+
+                        <!-- Preset: Cycling -->
+                        <button onclick="logQuickPreset('cycling', 60, 20.0)" class="bg-slate-950 border border-slate-850 p-4 rounded-xl flex items-center space-x-3 hover:border-yellow-500/40 hover:bg-slate-900 transition-all text-left group">
+                            <div class="bg-yellow-950/40 text-yellow-400 h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-bicycle text-lg"></i>
+                            </div>
+                            <div>
+                                <span class="text-[9px] font-extrabold text-yellow-400 uppercase tracking-widest block">60-Min Cycle</span>
+                                <h4 class="font-bold text-white text-xs mt-0.5">Outdoor Cycling</h4>
+                                <p class="text-[10px] text-slate-500 mt-0.5">20 km &bull; Approx. 510 kcal</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: WORKOUT LOG HISTORY & CHART ANALYTICS -->
+        <section id="tab-history" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Log Trend Chart Display (Left) -->
+                <div class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center">
+                            <i class="fa-solid fa-chart-line text-brand-500 mr-2.5"></i>Fitness Activity Telemetry
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Visual representation of weekly calories expended vs steps tracked.</p>
+                    </div>
+
+                    <!-- Canvas wrapper -->
+                    <div class="relative h-72 w-full bg-slate-950/50 p-4 rounded-xl border border-slate-850">
+                        <canvas id="fitnessTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- History Logs List (Right) -->
+                <div class="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 p-6 flex flex-col justify-between">
+                    <div class="w-full">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
+                            <h3 class="text-base font-bold text-white flex items-center">
+                                <i class="fa-solid fa-list text-brand-500 mr-2.5"></i>Workout Logs
+                            </h3>
+                            <button onclick="clearAllLogs()" class="text-xs text-rose-500 hover:text-rose-400 font-bold flex items-center space-x-1.5 transition-colors">
+                                <i class="fa-solid fa-trash-can"></i> <span>Reset All</span>
+                            </button>
+                        </div>
+
+                        <!-- Active Log wrapper container -->
+                        <div id="logged-items-wrapper" class="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: COACH GUIDES & TRAINING INTERVAL PLAN -->
+        <section id="tab-plans" class="tab-content hidden space-y-8">
+            <!-- Couch to 5K Plan Banner -->
+            <div class="relative bg-gradient-to-r from-slate-900 via-brand-900/10 to-slate-900 rounded-2xl p-6 border border-slate-800 shadow-xl overflow-hidden">
+                <span class="bg-brand-500/10 text-brand-500 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-brand-500/20">Running Coach Program</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold mt-3 tracking-tight text-white">4-Week Couch-to-5K Interval Plan</h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">Transition smoothly from casual walking to running 5 kilometers without breaks, using scheduled cardio interval structures.</p>
+            </div>
+
+            <!-- Couch to 5K Weeks Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Week 1 -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs bg-cyan-950/60 border border-cyan-800/40 px-2.5 py-1 font-extrabold text-cyan-400 rounded-lg">Week 1: Foundations</span>
+                            <span id="week-1-status" class="text-[10px] font-bold text-slate-500"><i class="fa-regular fa-circle"></i> Pending</span>
+                        </div>
+                        <h3 class="font-extrabold text-white text-base">Active Base Building</h3>
+                        <p class="text-xs text-slate-400">Aim for physical system adaptation without metabolic overload.</p>
+                        <div class="border-t border-slate-850 pt-3 text-[11px] text-slate-500 space-y-2">
+                            <div class="flex justify-between text-slate-400">
+                                <span>Mon / Wed / Fri</span>
+                                <span class="font-bold text-slate-300">20 mins</span>
+                            </div>
+                            <p class="bg-slate-950 p-2.5 rounded-lg border border-slate-850">Log 60-second light jogs followed by 90-second walking breaks. Repeat 8 times.</p>
+                        </div>
+                    </div>
+                    <button id="btn-week-1" onclick="completeWeek(1)" class="w-full bg-slate-950 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-850 font-bold text-xs py-2 rounded-xl transition-all">
+                        Mark as Completed
+                    </button>
+                </div>
+
+                <!-- Week 2 -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs bg-emerald-950/60 border border-emerald-800/40 px-2.5 py-1 font-extrabold text-emerald-400 rounded-lg">Week 2: Progression</span>
+                            <span id="week-2-status" class="text-[10px] font-bold text-slate-500"><i class="fa-regular fa-circle"></i> Pending</span>
+                        </div>
+                        <h3 class="font-extrabold text-white text-base">Extended Active Pace</h3>
+                        <p class="text-xs text-slate-400">Sustain longer continuous movements to boost breathing efficiency.</p>
+                        <div class="border-t border-slate-850 pt-3 text-[11px] text-slate-500 space-y-2">
+                            <div class="flex justify-between text-slate-400">
+                                <span>Mon / Wed / Fri</span>
+                                <span class="font-bold text-slate-300">22 mins</span>
+                            </div>
+                            <p class="bg-slate-950 p-2.5 rounded-lg border border-slate-850">Log 90-second jogs followed by 2-minute walking breaks. Repeat 6 times.</p>
+                        </div>
+                    </div>
+                    <button id="btn-week-2" onclick="completeWeek(2)" class="w-full bg-slate-950 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-850 font-bold text-xs py-2 rounded-xl transition-all">
+                        Mark as Completed
+                    </button>
+                </div>
+
+                <!-- Week 3 -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs bg-amber-950/60 border border-amber-800/40 px-2.5 py-1 font-extrabold text-amber-400 rounded-lg">Week 3: Capacity</span>
+                            <span id="week-3-status" class="text-[10px] font-bold text-slate-500"><i class="fa-regular fa-circle"></i> Pending</span>
+                        </div>
+                        <h3 class="font-extrabold text-white text-base">Aerobic Resistance</h3>
+                        <p class="text-xs text-slate-400">Increase oxygen absorption limit by shortening walking pauses.</p>
+                        <div class="border-t border-slate-850 pt-3 text-[11px] text-slate-500 space-y-2">
+                            <div class="flex justify-between text-slate-400">
+                                <span>Mon / Wed / Fri</span>
+                                <span class="font-bold text-slate-300">25 mins</span>
+                            </div>
+                            <p class="bg-slate-950 p-2.5 rounded-lg border border-slate-850">Alternate 2-minute running blocks and 2-minute walking blocks. Focus on breathing.</p>
+                        </div>
+                    </div>
+                    <button id="btn-week-3" onclick="completeWeek(3)" class="w-full bg-slate-950 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-850 font-bold text-xs py-2 rounded-xl transition-all">
+                        Mark as Completed
+                    </button>
+                </div>
+
+                <!-- Week 4 -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs bg-rose-950/60 border border-rose-800/40 px-2.5 py-1 font-extrabold text-rose-400 rounded-lg">Week 4: Triumph</span>
+                            <span id="week-4-status" class="text-[10px] font-bold text-slate-500"><i class="fa-regular fa-circle"></i> Pending</span>
+                        </div>
+                        <h3 class="font-extrabold text-white text-base">Continuous Endurance</h3>
+                        <p class="text-xs text-slate-400">The final phase to build pure, continuous 5K aerobic fitness.</p>
+                        <div class="border-t border-slate-850 pt-3 text-[11px] text-slate-500 space-y-2">
+                            <div class="flex justify-between text-slate-400">
+                                <span>Mon / Wed / Fri</span>
+                                <span class="font-bold text-slate-300">30 mins</span>
+                            </div>
+                            <p class="bg-slate-950 p-2.5 rounded-lg border border-slate-850">Continuous running for 25 mins, culminating in a full 30-min run by Friday.</p>
+                        </div>
+                    </div>
+                    <button id="btn-week-4" onclick="completeWeek(4)" class="w-full bg-slate-950 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-850 font-bold text-xs py-2 rounded-xl transition-all">
+                        Mark as Completed
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cardio Ergonomics Section -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 flex flex-col md:flex-row gap-6 items-center">
+                <div class="bg-brand-900/40 text-brand-500 p-4 rounded-xl border border-brand-800 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-shield-heart text-4xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white text-base">Essential Stride & Cadence Rules</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                        To maintain a comfortable run, focus on keeping your jogging cadence fast and light (aiming for 150-170 steps per minute). This minimizes vertical bounce and joint impact forces. Keep your body at a "conversational pace" — a zone where you can comfortably speak without gasping for air. This promotes efficient fat burning and helps prevent fatigue.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- App Footer Component -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 space-y-2">
+            <p>&copy; 2026 FitPulse Health Metrics & Daily Activities Tracker.</p>
+            <p>Calculations adhere to Metabolic Equivalent (MET) ratios standard in sports physiology.</p>
+        </div>
+    </footer>
+
+    <!-- App Calculations and Charting Logic -->
+    <script>
+        // Default Local State Setup
+        let appState = {
+            system: 'metric', // 'metric' (kg, km, cm) or 'imperial' (lbs, miles, inches)
+            weightKg: 70,
+            weightLbs: 154,
+            heightCm: 175,
+            currentActivity: 'walk_casual',
+            duration: 30,
+            distance: 3.5,
+            goalCalories: 500,
+            goalSteps: 10000,
+            waterIntake: 0,
+            completedWeeks: [],
+            logs: [
+                { id: '1', date: '2026-05-15', activityKey: 'run_moderate', duration: 30, distance: 5.0, calories: 341, steps: 5000 },
+                { id: '2', date: '2026-05-16', activityKey: 'walk_brisk', duration: 45, distance: 4.5, calories: 203, steps: 5900 },
+                { id: '3', date: '2026-05-17', activityKey: 'cycling', duration: 60, distance: 15.0, calories: 525, steps: 0 },
+                { id: '4', date: '2026-05-18', activityKey: 'jog_easy', duration: 25, distance: 3.2, calories: 218, steps: 3400 }
+            ]
+        };
+
+        // Activity Presets MET values catalog
+        const activityMETs = {
+            walk_casual: { name: 'Casual Walking', met: 2.5, isStepBased: true, strideFactor: 0.413, cadence: 110 },
+            walk_brisk: { name: 'Brisk Walking', met: 4.3, isStepBased: true, strideFactor: 0.415, cadence: 125 },
+            jog_easy: { name: 'Easy Jogging', met: 7.5, isStepBased: true, strideFactor: 0.45, cadence: 145 },
+            run_moderate: { name: 'Moderate Running', met: 9.8, isStepBased: true, strideFactor: 0.47, cadence: 160 },
+            run_vigorous: { name: 'Vigorous Running', met: 11.5, isStepBased: true, strideFactor: 0.50, cadence: 175 },
+            cycling: { name: 'Cycling Session', met: 7.5, isStepBased: false, strideFactor: 0, cadence: 0 },
+            swimming: { name: 'Swimming Laps', met: 5.8, isStepBased: false, strideFactor: 0, cadence: 0 },
+            hiit: { name: 'HIIT / Gym Cardio', met: 8.0, isStepBased: false, strideFactor: 0, cadence: 0 }
+        };
+
+        // Initialize State on Load
+        window.onload = function() {
+            // Retrieve local state if present
+            const stored = localStorage.getItem('fitpulse_tracker_state_2026');
+            if (stored) {
+                try {
+                    appState = JSON.parse(stored);
+                } catch (e) {
+                    console.warn('Error loading local state, resetting configuration...', e);
+                }
+            }
+
+            // Sync visual system checks
+            setSystem(appState.system);
+            
+            // Bind values to inputs
+            document.getElementById('input-weight-kg').value = appState.weightKg;
+            document.getElementById('input-weight-lbs').value = appState.weightLbs;
+            document.getElementById('input-height').value = appState.heightCm;
+            document.getElementById('input-activity-type').value = appState.currentActivity;
+            document.getElementById('input-duration').value = appState.duration;
+            document.getElementById('input-distance').value = appState.distance;
+            document.getElementById('goal-calories').value = appState.goalCalories;
+            document.getElementById('goal-steps').value = appState.goalSteps;
+
+            calculateRealtimeMetrics();
+            initHistoryChart();
+            renderLogsList();
+            updateDailyDashboard();
+            updateWaterUI();
+            updateC25KUI();
+
+            // Open default calculator tab
+            switchTab('tab-calculator');
+        }
+
+        // Save active state to storage
+        function saveStateToStorage() {
+            localStorage.setItem('fitpulse_tracker_state_2026', JSON.stringify(appState));
+        }
+
+        // Display Custom In-App Toast Messages (Safe replacement for alerts)
+        function triggerToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            toast.className = `flex items-center space-x-3 p-4 rounded-xl border shadow-xl text-xs sm:text-sm bg-slate-900 border-slate-800 text-white transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto max-w-sm w-full`;
+            
+            let iconMarkup = '<i class="fa-solid fa-circle-check text-brand-500 text-lg"></i>';
+            if (type === 'error') {
+                iconMarkup = '<i class="fa-solid fa-circle-exclamation text-rose-500 text-lg"></i>';
+            } else if (type === 'info') {
+                iconMarkup = '<i class="fa-solid fa-circle-info text-cyan-400 text-lg"></i>';
+            }
+
+            toast.innerHTML = `
+                ${iconMarkup}
+                <span class="font-medium">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation frame transition
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 50);
+
+            // Timeout to remove element
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Core Mathematical Metric calculations function
+        function calculateRealtimeMetrics() {
+            // Read Weight values
+            appState.weightKg = parseFloat(document.getElementById('input-weight-kg').value) || 70;
+            document.getElementById('val-weight-kg').innerText = appState.weightKg + " kg";
+
+            appState.weightLbs = parseFloat(document.getElementById('input-weight-lbs').value) || 154;
+            document.getElementById('val-weight-lbs').innerText = appState.weightLbs + " lbs";
+
+            appState.heightCm = parseFloat(document.getElementById('input-height').value) || 175;
+
+            // Normalize active weight to kg for MET logic
+            let calcWeightKg = appState.weightKg;
+            if (appState.system === 'imperial') {
+                calcWeightKg = appState.weightLbs * 0.453592;
+            }
+
+            // Retrieve current duration & distance parameters
+            appState.duration = parseInt(document.getElementById('input-duration').value) || 30;
+            document.getElementById('val-duration').innerText = appState.duration + " mins";
+
+            appState.distance = parseFloat(document.getElementById('input-distance').value);
+            if (isNaN(appState.distance) || appState.distance < 0) {
+                appState.distance = 0;
+            }
+
+            appState.currentActivity = document.getElementById('input-activity-type').value;
+            const activityMeta = activityMETs[appState.currentActivity];
+
+            // 1. Energy Expended using MET formula
+            // Active Calories = MET * 3.5 * (weight in kg / 200) * duration in minutes
+            const caloriesCalculated = Math.round(activityMeta.met * 3.5 * (calcWeightKg / 200) * appState.duration);
+            document.getElementById('display-calc-calories').innerText = caloriesCalculated.toLocaleString();
+
+            // 2. Average Pace Calculations
+            let paceString = "N/A";
+            if (appState.distance > 0) {
+                const totalDecimalPace = appState.duration / appState.distance;
+                const paceMinutes = Math.floor(totalDecimalPace);
+                const paceSeconds = Math.round((totalDecimalPace - paceMinutes) * 60);
+                paceString = `${paceMinutes}:${paceSeconds < 10 ? '0' : ''}${paceSeconds}`;
+            }
+            document.getElementById('display-calc-pace').innerText = paceString;
+
+            // 3. Stride length calculation based on height
+            // Stride length (cm) = height (cm) * strideFactor
+            let strideLengthCm = Math.round(appState.heightCm * activityMeta.strideFactor);
+            let displayStrideStr = "N/A";
+            if (strideLengthCm > 0) {
+                if (appState.system === 'imperial') {
+                    // Convert cm to inches
+                    const strideInches = Math.round(strideLengthCm * 0.393701);
+                    displayStrideStr = `${strideInches} in`;
+                } else {
+                    displayStrideStr = `${strideLengthCm} cm`;
+                }
+            }
+            document.getElementById('display-calc-stride').innerText = displayStrideStr;
+
+            // 4. Stride-based Steps estimation
+            let estSteps = 0;
+            if (activityMeta.isStepBased && appState.distance > 0 && strideLengthCm > 0) {
+                let conversionDistCm = appState.distance * 100000; // default metric km to cm
+                if (appState.system === 'imperial') {
+                    conversionDistCm = appState.distance * 160934.4; // imperial miles to cm
+                }
+                estSteps = Math.round(conversionDistCm / strideLengthCm);
+            }
+            document.getElementById('display-calc-steps').innerText = estSteps.toLocaleString();
+
+            // 5. Cadence Rate (Steps Per Minute)
+            const cadenceRate = activityMeta.cadence > 0 ? `${activityMeta.cadence} SPM` : "N/A";
+            document.getElementById('display-calc-cadence').innerText = cadenceRate;
+
+            // 6. Update intensity dial scale
+            // Normal scale between 2.0 to 14.0 MET values
+            const minMet = 2.0;
+            const maxMet = 14.0;
+            const percentage = Math.min(Math.max((activityMeta.met - minMet) / (maxMet - minMet), 0), 1);
+            const intensityPin = document.getElementById('calc-intensity-pin');
+            intensityPin.style.left = `calc(${percentage * 100}% - 3px)`;
+
+            saveStateToStorage();
+
+            return {
+                calories: caloriesCalculated,
+                steps: estSteps
+            };
+        }
+
+        // Append current results directly into logs array
+        function logCurrentActivity() {
+            const calculated = calculateRealtimeMetrics();
+            
+            if (appState.distance <= 0 && activityMETs[appState.currentActivity].isStepBased) {
+                triggerToast('Please input a valid distance to log this activity.', 'error');
+                return;
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const newLog = {
+                id: Date.now().toString(),
+                date: today,
+                activityKey: appState.currentActivity,
+                duration: appState.duration,
+                distance: appState.distance,
+                calories: calculated.calories,
+                steps: calculated.steps
+            };
+
+            appState.logs.push(newLog);
+
+            // Cap the database entries to prevent lagging
+            if (appState.logs.length > 30) {
+                appState.logs.shift();
+            }
+
+            saveStateToStorage();
+            triggerToast(`Successfully logged ${activityMETs[appState.currentActivity].name}!`);
+
+            // Sync visual dependencies
+            updateDailyDashboard();
+            renderLogsList();
+            updateChartInstance();
+        }
+
+        // Quick Preset Logging functionality
+        function logQuickPreset(presetKey, duration, baseDistance) {
+            let userDistance = baseDistance;
+            
+            // Convert standard distance parameters if imperial setup
+            if (appState.system === 'imperial' && baseDistance > 0) {
+                userDistance = parseFloat((baseDistance * 0.621371).toFixed(1));
+            }
+
+            // Sync state to current selected preset parameters
+            appState.currentActivity = presetKey;
+            appState.duration = duration;
+            appState.distance = userDistance;
+
+            document.getElementById('input-activity-type').value = presetKey;
+            document.getElementById('input-duration').value = duration;
+            document.getElementById('input-distance').value = userDistance;
+
+            logCurrentActivity();
+            switchTab('tab-dashboard');
+        }
+
+        // Hydration tracker functions
+        function addWater(amount) {
+            appState.waterIntake = (appState.waterIntake || 0) + amount;
+            if (appState.waterIntake > 5000) appState.waterIntake = 5000;
+            saveStateToStorage();
+            updateWaterUI();
+            triggerToast(`Logged +${amount}ml water intake.`);
+        }
+
+        function resetWater() {
+            appState.waterIntake = 0;
+            saveStateToStorage();
+            updateWaterUI();
+            triggerToast('Hydration tracker reset.');
+        }
+
+        function updateWaterUI() {
+            const waterVal = appState.waterIntake || 0;
+            document.getElementById('water-intake-value').innerText = waterVal;
+            
+            const fillPercentage = Math.min((waterVal / 2500) * 100, 100);
+            document.getElementById('water-cup-fill').style.height = `${fillPercentage}%`;
+        }
+
+        // Couch-to-5K Trainer functions
+        function completeWeek(weekNum) {
+            if (!appState.completedWeeks) appState.completedWeeks = [];
+            
+            if (appState.completedWeeks.includes(weekNum)) {
+                // Toggle off
+                appState.completedWeeks = appState.completedWeeks.filter(w => w !== weekNum);
+                triggerToast(`Week ${weekNum} progression reset.`);
+            } else {
+                // Mark completed
+                appState.completedWeeks.push(weekNum);
+                triggerToast(`Congrats! Marked Week ${weekNum} intervals as completed.`, 'success');
+            }
+            saveStateToStorage();
+            updateC25KUI();
+        }
+
+        function updateC25KUI() {
+            const completed = appState.completedWeeks || [];
+            for (let i = 1; i <= 4; i++) {
+                const statusEl = document.getElementById(`week-${i}-status`);
+                const btnEl = document.getElementById(`btn-week-${i}`);
+                if (completed.includes(i)) {
+                    statusEl.innerHTML = `<span class="text-brand-500 font-bold"><i class="fa-solid fa-circle-check"></i> Completed</span>`;
+                    btnEl.className = "w-full bg-brand-600/20 hover:bg-brand-600/30 text-brand-400 border border-brand-800 font-bold text-xs py-2 rounded-xl transition-all";
+                    btnEl.innerText = "Completed (Reset)";
+                } else {
+                    statusEl.innerHTML = `<span class="text-slate-500"><i class="fa-regular fa-circle"></i> Pending</span>`;
+                    btnEl.className = "w-full bg-slate-950 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-850 font-bold text-xs py-2 rounded-xl transition-all";
+                    btnEl.innerText = "Mark as Completed";
+                }
+            }
+        }
+
+        // Refresh calculations in Dashboard UI progress circles
+        function updateDailyDashboard() {
+            appState.goalCalories = parseInt(document.getElementById('goal-calories').value) || 500;
+            appState.goalSteps = parseInt(document.getElementById('goal-steps').value) || 10000;
+
+            const today = new Date().toISOString().split('T')[0];
+            
+            let totalCalToday = 0;
+            let totalStepsToday = 0;
+
+            appState.logs.forEach(log => {
+                if (log.date === today) {
+                    totalCalToday += log.calories;
+                    totalStepsToday += log.steps;
+                }
+            });
+
+            const calPercentage = Math.min((totalCalToday / appState.goalCalories) * 100, 100);
+            const stepsPercentage = Math.min((totalStepsToday / appState.goalSteps) * 100, 100);
+
+            // Update Calories visual indicators
+            document.getElementById('dash-cal-percent').innerText = `${Math.round(calPercentage)}%`;
+            document.getElementById('dash-cal-total').innerText = `${totalCalToday} / ${appState.goalCalories} kcal`;
+            
+            const circumference = 251.2;
+            const calOffset = circumference - (calPercentage / 100) * circumference;
+            document.getElementById('dash-cal-circle').style.strokeDashoffset = calOffset;
+
+            // Update Steps visual indicators
+            document.getElementById('dash-steps-percent').innerText = `${Math.round(stepsPercentage)}%`;
+            document.getElementById('dash-steps-total').innerText = `${totalStepsToday.toLocaleString()} / ${appState.goalSteps.toLocaleString()}`;
+
+            const stepsOffset = circumference - (stepsPercentage / 100) * circumference;
+            document.getElementById('dash-steps-circle').style.strokeDashoffset = stepsOffset;
+
+            saveStateToStorage();
+        }
+
+        // Tab switching controller
+        function switchTab(tabId) {
+            // Hide all views
+            document.querySelectorAll('.tab-content').forEach(element => element.classList.add('hidden'));
+            
+            // Reset active tabs (Desktop)
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white transition-all";
+            });
+
+            // Reset active tabs (Mobile)
+            document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+                btn.className = "mobile-tab-btn flex flex-col items-center flex-1 py-1 text-slate-500 hover:text-brand-500 transition-colors";
+            });
+
+            // Unhide target content view
+            document.getElementById(tabId).classList.remove('hidden');
+
+            const activeDesktopBtn = document.getElementById('btn-' + tabId);
+            if (activeDesktopBtn) {
+                activeDesktopBtn.className = "tab-btn px-4 py-2 text-sm font-semibold rounded-lg bg-brand-600 text-white shadow-md transition-all";
+            }
+
+            const activeMobileBtn = document.getElementById('m-' + 'btn-' + tabId);
+            if (activeMobileBtn) {
+                activeMobileBtn.className = "mobile-tab-btn flex flex-col items-center flex-1 py-1 text-brand-500 font-medium transition-colors";
+            }
+
+            // Sync charts on demand
+            if (tabId === 'tab-history') {
+                setTimeout(() => {
+                    updateChartInstance();
+                }, 50);
+            }
+        }
+
+        // Metric and Imperial toggle controller
+        function setSystem(system) {
+            appState.system = system;
+            
+            const metricBtn = document.getElementById('system-metric');
+            const imperialBtn = document.getElementById('system-imperial');
+
+            if (system === 'metric') {
+                metricBtn.className = "px-3 py-1.5 rounded-md bg-brand-600 text-white shadow-md transition-all";
+                imperialBtn.className = "px-3 py-1.5 rounded-md text-slate-400 hover:text-slate-200 transition-all";
+
+                document.getElementById('weight-metric-container').classList.remove('hidden');
+                document.getElementById('weight-imperial-container').classList.add('hidden');
+
+                document.getElementById('unit-height-text').innerText = "cm";
+                document.getElementById('unit-height-addon').innerText = "cm";
+
+                document.querySelectorAll('.unit-dist').forEach(el => el.innerText = "km");
+                document.querySelectorAll('.unit-pace').forEach(el => el.innerText = "/km");
+            } else {
+                imperialBtn.className = "px-3 py-1.5 rounded-md bg-brand-600 text-white shadow-md transition-all";
+                metricBtn.className = "px-3 py-1.5 rounded-md text-slate-400 hover:text-slate-200 transition-all";
+
+                document.getElementById('weight-metric-container').classList.add('hidden');
+                document.getElementById('weight-imperial-container').classList.remove('hidden');
+
+                document.getElementById('unit-height-text').innerText = "in";
+                document.getElementById('unit-height-addon').innerText = "in";
+
+                document.querySelectorAll('.unit-dist').forEach(el => el.innerText = "mi");
+                document.querySelectorAll('.unit-pace').forEach(el => el.innerText = "/mi");
+            }
+
+            calculateRealtimeMetrics();
+            updateDailyDashboard();
+            renderLogsList();
+            saveStateToStorage();
+        }
+
+        // Handler for activity dropdown adjustments
+        function onActivityChange() {
+            const dropdown = document.getElementById('input-activity-type');
+            appState.currentActivity = dropdown.value;
+            
+            // Adjust distance presets slightly based on duration logic to offer intuitive UI values
+            const duration = parseFloat(document.getElementById('input-duration').value);
+            const distField = document.getElementById('input-distance');
+            
+            let targetSpeed = 5; // average km/h
+            if (appState.currentActivity === 'walk_casual') targetSpeed = 4;
+            else if (appState.currentActivity === 'walk_brisk') targetSpeed = 6;
+            else if (appState.currentActivity === 'jog_easy') targetSpeed = 8;
+            else if (appState.currentActivity === 'run_moderate') targetSpeed = 10;
+            else if (appState.currentActivity === 'run_vigorous') targetSpeed = 12;
+            else if (appState.currentActivity === 'cycling') targetSpeed = 20;
+            else if (appState.currentActivity === 'swimming') targetSpeed = 2.0;
+            else if (appState.currentActivity === 'hiit') targetSpeed = 0; // step-free
+
+            if (targetSpeed > 0) {
+                let generatedDist = (targetSpeed * (duration / 60));
+                if (appState.system === 'imperial') {
+                    generatedDist = generatedDist * 0.621371; // conversion to miles
+                }
+                distField.value = generatedDist.toFixed(1);
+            } else {
+                distField.value = 0;
+            }
+
+            calculateRealtimeMetrics();
+            saveStateToStorage();
+        }
+
+        // Redraw lists inside the view
+        function renderLogsList() {
+            const listWrapper = document.getElementById('logged-items-wrapper');
+            listWrapper.innerHTML = '';
+
+            if (appState.logs.length === 0) {
+                listWrapper.innerHTML = `
+                    <div class="p-8 text-center text-slate-500 border border-dashed border-slate-800 rounded-xl">
+                        <i class="fa-solid fa-cloud-moon text-3xl mb-2 text-slate-600 animate-pulse"></i>
+                        <p class="text-xs">Your exercise logs are empty. Run calculations to populate data.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Draw items backward (Latest entries first)
+            [...appState.logs].reverse().forEach(log => {
+                const activityInfo = activityMETs[log.activityKey] || { name: 'Custom Cardio', met: 5.0 };
+                
+                const entry = document.createElement('div');
+                entry.className = "bg-slate-950/70 border border-slate-850 p-4 rounded-xl flex items-center justify-between hover:border-brand-500/20 transition-all";
+                
+                const distanceDesc = log.distance > 0 
+                    ? `${log.distance} ${appState.system === 'metric' ? 'km' : 'mi'}` 
+                    : 'Time-based';
+
+                const stepsDesc = log.steps > 0
+                    ? `&bull; ${log.steps.toLocaleString()} steps`
+                    : '';
+
+                entry.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-slate-900 border border-slate-800 p-2.5 rounded-lg flex items-center justify-center text-brand-500 flex-shrink-0">
+                            <i class="fa-solid ${log.steps > 0 ? 'fa-person-running' : 'fa-bolt'} text-base"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h4 class="font-bold text-white text-xs sm:text-sm">${activityInfo.name}</h4>
+                                <span class="text-[9px] bg-slate-900 text-slate-400 px-1.5 py-0.5 rounded border border-slate-800">${log.date}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">${log.duration} mins &bull; ${distanceDesc} ${stepsDesc}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3.5">
+                        <div class="text-right">
+                            <span class="text-xs font-black text-brand-500 block">${log.calories} kcal</span>
+                            <span class="text-[9px] text-slate-500 block">expended</span>
+                        </div>
+                        <button onclick="deleteLogById('${log.id}')" class="text-slate-500 hover:text-rose-500 transition-colors p-1" title="Delete entry">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+
+                listWrapper.appendChild(entry);
+            });
+        }
+
+        // Delete specific entry
+        function deleteLogById(id) {
+            appState.logs = appState.logs.filter(log => log.id !== id);
+            saveStateToStorage();
+            triggerToast('Activity record removed from history log', 'info');
+            
+            updateDailyDashboard();
+            renderLogsList();
+            updateChartInstance();
+        }
+
+        // Reset database history fully
+        function clearAllLogs() {
+            appState.logs = [];
+            saveStateToStorage();
+            triggerToast('All history files successfully cleared', 'info');
+
+            updateDailyDashboard();
+            renderLogsList();
+            updateChartInstance();
+        }
+
+        // ChartJS instance setup and rendering logic
+        let trendChartInstance = null;
+
+        function initHistoryChart() {
+            const ctx = document.getElementById('fitnessTrendChart').getContext('2d');
+            
+            trendChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Calories Burned (kcal)',
+                            data: [],
+                            backgroundColor: 'rgba(16, 185, 129, 0.45)', // Emerald
+                            borderColor: '#10b981',
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Estimated Steps',
+                            data: [],
+                            type: 'line',
+                            borderColor: '#06b6d4', // Cyan
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            pointBackgroundColor: '#06b6d4',
+                            fill: false,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#94a3b8',
+                                font: { family: 'Inter', size: 10, weight: 'bold' }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { 
+                                color: '#94a3b8',
+                                font: { family: 'Inter', weight: 'bold', size: 10 } 
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { 
+                                color: '#94a3b8',
+                                font: { family: 'Inter', weight: 'bold', size: 10 } 
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { 
+                                color: '#94a3b8',
+                                font: { family: 'Inter', size: 10 } 
+                            }
+                        }
+                    }
+                }
+            });
+
+            updateChartInstance();
+        }
+
+        // Update active chart visual layers
+        function updateChartInstance() {
+            if (!trendChartInstance) return;
+
+            // Group logs together by unique date values (last 7 days maximum)
+            const groupedMap = {};
+            
+            // Get sorted entries
+            const sortedLogs = [...appState.logs].sort((a,b) => new Date(a.date) - new Date(b.date));
+            
+            sortedLogs.forEach(log => {
+                if (!groupedMap[log.date]) {
+                    groupedMap[log.date] = { calories: 0, steps: 0 };
+                }
+                groupedMap[log.date].calories += log.calories;
+                groupedMap[log.date].steps += log.steps;
+            });
+
+            const uniqueDates = Object.keys(groupedMap).slice(-7);
+            const calData = uniqueDates.map(d => groupedMap[d].calories);
+            const stepsData = uniqueDates.map(d => groupedMap[d].steps);
+
+            // Set update configuration points
+            trendChartInstance.data.labels = uniqueDates;
+            trendChartInstance.data.datasets[0].data = calData;
+            trendChartInstance.data.datasets[1].data = stepsData;
+
+            trendChartInstance.update();
+        }
+    </script>
+</body>
+</html>
